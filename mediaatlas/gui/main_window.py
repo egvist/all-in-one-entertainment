@@ -9,11 +9,13 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QGridLayout,
     QStackedWidget,
+    QComboBox,
 )
 
 from PySide6.QtNetwork import QNetworkAccessManager
 from PySide6.QtCore import QThread, Slot, Qt, QTimer
 
+from mediaatlas.domain.enums import GameSort
 from mediaatlas.gui.workers import GameLoadWorker
 from mediaatlas.api.igdb_client import IGDBClient
 from mediaatlas.domain.models import MediaItem
@@ -115,6 +117,23 @@ class MainWindow(QMainWindow):
 
     def create_discover_page(self):
         content_area = QWidget()
+        self.sort_combo = QComboBox()
+        self.sort_combo.addItem("Top Rated", GameSort.TOP_RATED)
+        self.sort_combo.addItem("Newest First", GameSort.NEWEST)
+        self.sort_combo.addItem("Oldest First", GameSort.OLDEST)
+        self.sort_combo.addItem("Name: A-Z", GameSort.NAME_ASC)
+        self.sort_combo.addItem("Name: Z-A", GameSort.NAME_DESC)
+        self.sort_combo.currentIndexChanged.connect(self.handle_sort_changed)
+
+        self.sort_by = QLabel()
+        self.sort_by.setText("Sort by: ")
+
+        self.sorting_field = QHBoxLayout()
+
+        self.sorting_field.addWidget(self.sort_by)
+        self.sorting_field.addWidget(self.sort_combo)
+        self.sorting_field.addStretch()
+        
 
         # Results grid
         self.results_container = QWidget()
@@ -165,6 +184,8 @@ class MainWindow(QMainWindow):
             "Search for a game to get started."
         )
         self.result_label.setWordWrap(True)
+
+        v_layout.addLayout(self.sorting_field)
 
         v_layout.addWidget(self.result_label)
 
@@ -223,6 +244,7 @@ class MainWindow(QMainWindow):
         self._search_running = False
         self.search_button.setEnabled(True)
         self.search_input.setEnabled(True)
+        self.sort_combo.setEnabled(True)
 
         self._search_worker = None
         self._search_thread = None
@@ -242,7 +264,7 @@ class MainWindow(QMainWindow):
                 widget.deleteLater()
         self._game_cards.clear()
 
-    def start_loading(self, query:  str | None = None):
+    def start_loading(self, query:  str | None = None, sort_mode: GameSort = GameSort.TOP_RATED):
 
         if self._search_running:
             return
@@ -258,13 +280,15 @@ class MainWindow(QMainWindow):
 
         self.search_button.setEnabled(False)
         self.search_input.setEnabled(False)
+        self.sort_combo.setEnabled(False)
 
 
         # Worker thread
         self._search_thread = QThread()
         self._search_worker = GameLoadWorker(
             self.igdb_client,
-            query
+            query,
+            sort_mode
         )
 
         self._search_worker.moveToThread(self._search_thread)
@@ -355,3 +379,9 @@ class MainWindow(QMainWindow):
             card.setFixedWidth(card_width)
 
             self.results_grid.addWidget(card, row, column)
+
+    @Slot(int)
+    def handle_sort_changed(self, index: int):
+        sort_mode = GameSort(self.sort_combo.currentData())
+        self.search_input.clear()
+        self.start_loading(None, sort_mode)

@@ -14,3 +14,11 @@ class LibraryStatus(str, Enum):
     COMPLETED = "completed"
     ON_HOLD = "on_hold"
     DROPPED = "dropped"
+
+
+class GameSort(str, Enum):
+    TOP_RATED = "top_rated"
+    NEWEST = "newest"
+    OLDEST = "oldest"
+    NAME_ASC = "name_asc"
+    NAME_DESC = "name_desc"
