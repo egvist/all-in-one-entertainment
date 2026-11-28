@@ -3,10 +3,19 @@ import time
 
 from mediaatlas.api.igdb_mapper import map_igdb_game
 from mediaatlas.domain.models import MediaItem
+from mediaatlas.domain.enums import GameSort
 
 class IGDBClient:
     AUTH_BASE_URL = "https://id.twitch.tv"
     API_BASE_URL = "https://api.igdb.com/v4"
+
+    SORT_OPTIONS = {
+        GameSort.TOP_RATED: "aggregated_rating desc",
+        GameSort.NEWEST: "first_release_date desc",
+        GameSort.OLDEST: "first_release_date asc",
+        GameSort.NAME_ASC: "name asc",
+        GameSort.NAME_DESC: "name desc"
+    }
 
 
     def __init__(self, client_id: str, client_secret: str):
@@ -102,7 +111,7 @@ class IGDBClient:
 
 
 
-    def discover_games(self, page: int = 1, page_size: int = 20) -> list[MediaItem]:
+    def discover_games(self, page: int = 1, page_size: int = 20, sort_mode: GameSort = GameSort.TOP_RATED) -> list[MediaItem]:
 
         if type(page) is not int or page < 1:
             raise ValueError("Page must be a positive integer")
@@ -110,13 +119,26 @@ class IGDBClient:
         if type(page_size) is not int or not 1 <= page_size <= 50:
             raise ValueError("Page size must be between 1 and 50")
 
-        
+        if type(sort_mode) is not GameSort:
+            raise ValueError("Sorting mode should be selected given modes")
+
+        sort_query_add = self.SORT_OPTIONS[sort_mode]
         offset = (page-1) * page_size
 
+        where_clause = (
+            "where aggregated_rating != null & aggregated_rating_count >= 5;"
+            if sort_mode == GameSort.TOP_RATED
+            else ""
+        )
+
         query = f"""
-            fields id,name,summary, cover.image_id, first_release_date, genres.name, aggregated_rating,aggregated_rating_count;
-            where aggregated_rating != null & aggregated_rating_count >= 5;
-            sort aggregated_rating desc;
+            fields id, name, summary, cover.image_id,
+                first_release_date, genres.name,
+                aggregated_rating, aggregated_rating_count;
+
+            {where_clause}
+
+            sort {sort_query_add};
             limit {page_size};
             offset {offset};
         """

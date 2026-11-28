@@ -1,13 +1,17 @@
 from mediaatlas.domain.models import MediaItem
 from mediaatlas.domain.enums import MediaType
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 def map_igdb_game(game: dict) -> MediaItem:
 
-    release_data_timestamp = game.get("first_release_date")
+    release_timestamp = game.get("first_release_date")
+
     first_release_date = (
-        datetime.fromtimestamp(release_data_timestamp, tz=timezone.utc).date()
-        if release_data_timestamp is not None
+        (
+            datetime(1970, 1, 1, tzinfo=timezone.utc)
+            + timedelta(seconds=release_timestamp)
+        ).date()
+        if release_timestamp is not None
         else None
     )
 
