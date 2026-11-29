@@ -27,6 +27,10 @@ class MainWindow(QMainWindow):
     def __init__(self, igdb_client: IGDBClient):
         super().__init__()
 
+        self.current_page = 1
+        self.page_size = 20
+        self.active_query: str | None = None
+
         self.igdb_client = igdb_client
         self.image_manager = QNetworkAccessManager(self)
 
@@ -135,6 +139,18 @@ class MainWindow(QMainWindow):
         self.sorting_field.addStretch()
         
 
+        #Page buttons
+        pagination_layout = QHBoxLayout()
+        self.previous_button = QPushButton("Previous")
+        self.next_button = QPushButton("Next")
+        self.page_label = QLabel("Page 1")
+
+        pagination_layout.addStretch()
+        pagination_layout.addWidget(self.previous_button)
+        pagination_layout.addWidget(self.page_label)
+        pagination_layout.addWidget(self.next_button)
+        pagination_layout.addStretch()
+
         # Results grid
         self.results_container = QWidget()
 
@@ -186,11 +202,15 @@ class MainWindow(QMainWindow):
         self.result_label.setWordWrap(True)
 
         v_layout.addLayout(self.sorting_field)
-
         v_layout.addWidget(self.result_label)
+
+        self.next_button.clicked.connect(self.next_page)
+        self.previous_button.clicked.connect(self.previous_page)
 
         # Game cards
         v_layout.addWidget(self.results_scroll_area, 1)
+        v_layout.addLayout(pagination_layout)
+        self.previous_button.setEnabled(False)
 
         return content_area
 
@@ -200,16 +220,29 @@ class MainWindow(QMainWindow):
         if not query:
             return
 
+        self.active_query = query
+        self.current_page = 1
+
         self.start_loading(query)
 
 
 
     @Slot(object)
     def show_search_result(self, games: list[MediaItem]):
+
+        self.page_label.setText(f"Page {self.current_page}")
+        self.previous_button.setEnabled(self.current_page > 1)
+        self.next_button.setEnabled(len(games) == self.page_size)
+
         self.clear_results()
 
         if not games:
-            self.result_label.setText("No games found.")
+            message = (
+                "No games found."
+                if self.current_page == 1
+                else "No more games."
+            )
+            self.result_label.setText(message)
             return
 
         self.result_label.setText(
@@ -224,6 +257,7 @@ class MainWindow(QMainWindow):
             self._game_cards.append(game_card)
 
         self.layout_game_cards()
+        self.results_scroll_area.verticalScrollBar().setValue(0)
 
     @Slot(object)
     def open_game_detail(self, game: MediaItem):
@@ -251,9 +285,9 @@ class MainWindow(QMainWindow):
 
     @Slot(str)
     def show_search_error(self, message: str):
-        self.result_label.setText(
-            f"Search failed: {message}"
-        )
+        self.previous_button.setEnabled(self.current_page > 1)
+        self.next_button.setEnabled(False)
+        self.result_label.setText(f"Search failed: {message}")
 
     def clear_results(self):
         while self.results_grid.count():
@@ -264,7 +298,7 @@ class MainWindow(QMainWindow):
                 widget.deleteLater()
         self._game_cards.clear()
 
-    def start_loading(self, query:  str | None = None, sort_mode: GameSort = GameSort.TOP_RATED):
+    def start_loading(self, query:  str | None = None, sort_mode: GameSort = GameSort.TOP_RATED, page: int = 1):
 
         if self._search_running:
             return
@@ -281,6 +315,8 @@ class MainWindow(QMainWindow):
         self.search_button.setEnabled(False)
         self.search_input.setEnabled(False)
         self.sort_combo.setEnabled(False)
+        self.previous_button.setEnabled(False)
+        self.next_button.setEnabled(False)
 
 
         # Worker thread
@@ -288,7 +324,9 @@ class MainWindow(QMainWindow):
         self._search_worker = GameLoadWorker(
             self.igdb_client,
             query,
-            sort_mode
+            sort_mode,
+            page=page,
+            page_size=self.page_size
         )
 
         self._search_worker.moveToThread(self._search_thread)
@@ -384,4 +422,26 @@ class MainWindow(QMainWindow):
     def handle_sort_changed(self, index: int):
         sort_mode = GameSort(self.sort_combo.currentData())
         self.search_input.clear()
+
+        self.active_query = None
+        self.current_page = 1
+
         self.start_loading(None, sort_mode)
+
+
+    @Slot()
+    def next_page(self):
+        if self._search_running:
+            return
+        self.current_page += 1
+        self.start_loading(query=self.active_query, sort_mode=GameSort(self.sort_combo.currentData()), page=self.current_page)
+
+    @Slot()
+    def previous_page(self):
+        if self._search_running:
+            return
+        if self.current_page == 1:
+            return
+
+        self.current_page -= 1
+        self.start_loading(query=self.active_query, sort_mode=GameSort(self.sort_combo.currentData()), page=self.current_page)
