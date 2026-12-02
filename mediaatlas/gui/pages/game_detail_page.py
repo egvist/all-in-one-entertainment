@@ -16,6 +16,8 @@ class GameDetailPage(QWidget):
         self.genres_label = QLabel()
         self.release_label = QLabel()
         self.description_label = QLabel()
+        self.critic_rating_label = QLabel()
+        self.critic_reviews_label = QLabel()
         self.back_button = QPushButton()
         self.back_button.setText("Back")
         self.description_label.setWordWrap(True)
@@ -23,6 +25,8 @@ class GameDetailPage(QWidget):
         self.back_button.clicked.connect(self.back_requested.emit)
 
         layout.addWidget(self.title_label)
+        layout.addWidget(self.critic_rating_label)
+        layout.addWidget(self.critic_reviews_label)
         layout.addWidget(self.genres_label)
         layout.addWidget(self.release_label)
         layout.addWidget(self.description_label)
@@ -52,3 +56,13 @@ class GameDetailPage(QWidget):
             self.description_label.setText("No description available")
         else:
             self.description_label.setText(game.description)
+
+        if game.critic_rating is not None:
+            self.critic_rating_label.setText(f"{game.critic_rating:.1f} / 100")
+        else:
+            self.critic_rating_label.setText("Not Rated")
+
+        if game.critic_rating_count is not None:
+            self.critic_reviews_label.setText(f"({game.critic_rating_count} reviews)")
+        else:
+            self.critic_reviews_label.setText("No reviews available")

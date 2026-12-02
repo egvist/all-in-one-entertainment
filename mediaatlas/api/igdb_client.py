@@ -71,7 +71,8 @@ class IGDBClient:
         safe_title = title.replace("\\", "\\\\").replace('"', '\\"')
 
         query = f"""
-        fields id, name, summary, cover.image_id, first_release_date, genres.name;
+        fields id, name, summary, cover.image_id, first_release_date, genres.name,
+            aggregated_rating, aggregated_rating_count;
         search "{safe_title}";
         limit {page_size};
         offset {offset};
