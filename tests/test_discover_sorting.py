@@ -32,14 +32,19 @@ def test_discover_sorting(sort_mode, expected_sort):
 def test_top_rated_requires_ratings():
     client = IGDBClient("fake_id", "fake_secret")
 
-    with patch.object(client, "_request_games", return_value=[]) as mock_request:
+    with patch.object(
+        client,
+        "_request_games",
+        return_value=[]
+    ) as mock_request:
         client.discover_games(sort_mode=GameSort.TOP_RATED)
 
     query = mock_request.call_args.args[0]
 
-    assert "aggregated_rating_count >= 5" in query
+    assert "aggregated_rating != null" in query
+    assert "aggregated_rating_count >= 3" in query
 
-
+    
 @pytest.mark.parametrize(
     "sort_mode",
     [

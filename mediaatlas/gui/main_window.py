@@ -1,5 +1,6 @@
 from PySide6.QtWidgets import (
     QMainWindow,
+    QSpinBox,
     QVBoxLayout,
     QHBoxLayout,
     QWidget,
@@ -31,6 +32,11 @@ class MainWindow(QMainWindow):
         self.page_size = 20
         self.active_query: str | None = None
 
+
+        self.applied_min_critic_rating: float | None = None
+        self.applied_min_critic_reviews: int | None = None
+
+
         self.igdb_client = igdb_client
         self.image_manager = QNetworkAccessManager(self)
 
@@ -43,6 +49,7 @@ class MainWindow(QMainWindow):
         # Page navigation
         self.content_stack = QStackedWidget()
         self._game_cards = []
+
         self.discover_page = self.create_discover_page()
         self.detail_page = GameDetailPage()
 
@@ -137,7 +144,30 @@ class MainWindow(QMainWindow):
         self.sorting_field.addWidget(self.sort_by)
         self.sorting_field.addWidget(self.sort_combo)
         self.sorting_field.addStretch()
-        
+
+        self.min_rating_spin = QSpinBox()
+        self.min_rating_spin.setRange(-1, 100)
+        self.min_rating_spin.setSpecialValueText("Any rating")
+        self.min_rating_spin.setValue(-1)
+        self.min_rating_spin.setKeyboardTracking(False)
+
+        self.min_reviews_combo = QComboBox()
+        self.min_reviews_combo.addItem("Default", None)
+        self.min_reviews_combo.addItem("0 reviews", 0)
+        self.min_reviews_combo.addItem("1 review", 1)
+        self.min_reviews_combo.addItem("3 reviews", 3)
+        self.min_reviews_combo.addItem("5 reviews", 5)
+        self.min_reviews_combo.addItem("7 reviews", 7)
+        self.min_reviews_combo.addItem("10 reviews", 10)
+
+
+        filtering_field = QHBoxLayout()
+        filtering_field.addWidget(QLabel("Minimum rating:"))
+        filtering_field.addWidget(self.min_rating_spin)
+        filtering_field.addWidget(QLabel("Minimum reviews:"))
+        filtering_field.addWidget(self.min_reviews_combo)
+        self.min_rating_spin.returnPressed.connect(self.handle_search)
+
 
         #Page buttons
         pagination_layout = QHBoxLayout()
@@ -202,6 +232,7 @@ class MainWindow(QMainWindow):
         self.result_label.setWordWrap(True)
 
         v_layout.addLayout(self.sorting_field)
+        v_layout.addLayout(filtering_field)
         v_layout.addWidget(self.result_label)
 
         self.next_button.clicked.connect(self.next_page)
@@ -215,17 +246,26 @@ class MainWindow(QMainWindow):
         return content_area
 
     def handle_search(self):
-        query = self.search_input.text().strip()
 
-        if not query:
+        if self._search_running:
             return
 
-        self.active_query = query
+        self.min_rating_spin.interpretText()
+
+        query = self.search_input.text().strip()
+
+        self.active_query = query if query else None
         self.current_page = 1
 
-        self.start_loading(query)
+        rating = self.min_rating_spin.value()
 
+        self.applied_min_critic_rating = (None if rating == -1 else rating)
 
+        self.applied_min_critic_reviews = (self.min_reviews_combo.currentData())
+
+        sort_mode = GameSort(self.sort_combo.currentData())
+
+        self.start_loading(query=self.active_query, sort_mode=sort_mode, page=self.current_page)
 
     @Slot(object)
     def show_search_result(self, games: list[MediaItem]):
@@ -279,6 +319,8 @@ class MainWindow(QMainWindow):
         self.search_button.setEnabled(True)
         self.search_input.setEnabled(True)
         self.sort_combo.setEnabled(True)
+        self.min_rating_spin.setEnabled(True)
+        self.min_reviews_combo.setEnabled(True)
 
         self._search_worker = None
         self._search_thread = None
@@ -317,16 +359,20 @@ class MainWindow(QMainWindow):
         self.sort_combo.setEnabled(False)
         self.previous_button.setEnabled(False)
         self.next_button.setEnabled(False)
+        self.min_rating_spin.setEnabled(False)
+        self.min_reviews_combo.setEnabled(False)
 
 
-        # Worker thread
         self._search_thread = QThread()
+
         self._search_worker = GameLoadWorker(
-            self.igdb_client,
-            query,
-            sort_mode,
+            client=self.igdb_client,
+            query=query,
+            sort_mode=sort_mode,
             page=page,
-            page_size=self.page_size
+            page_size=self.page_size,
+            min_critic_rating=self.applied_min_critic_rating,
+            min_critic_reviews=self.applied_min_critic_reviews
         )
 
         self._search_worker.moveToThread(self._search_thread)
@@ -445,3 +491,4 @@ class MainWindow(QMainWindow):
 
         self.current_page -= 1
         self.start_loading(query=self.active_query, sort_mode=GameSort(self.sort_combo.currentData()), page=self.current_page)
+

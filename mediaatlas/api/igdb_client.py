@@ -1,3 +1,5 @@
+import math
+
 import httpx
 import time
 
@@ -55,7 +57,7 @@ class IGDBClient:
 
         return auth_data["access_token"]
 
-    def search_games(self, title:str, page: int = 1, page_size: int = 5) -> list[MediaItem]:
+    def search_games(self, title:str, page: int = 1, page_size: int = 5, min_critic_rating: float | None = None, min_critic_reviews: int | None = None) -> list[MediaItem]:
         if not title.strip():
             raise ValueError("Search title cannot be empty")
 
@@ -65,14 +67,40 @@ class IGDBClient:
         if type(page_size) is not int or (page_size > 50 or page_size < 1):
             raise ValueError("Page size must be between 1-50")
 
+        if min_critic_rating is not None:
+            if type(min_critic_rating) not in (int, float):
+                raise ValueError("Minimum critic rating must be numeric")
+
+            if not math.isfinite(min_critic_rating):
+                raise ValueError("Minimum critic rating must be finite")
+
+            if not 0 <= min_critic_rating <= 100:
+                raise ValueError("Minimum critic rating must be between 0 and 100")
+
+        if min_critic_reviews is not None:
+            if type(min_critic_reviews) is not int or min_critic_reviews < 0:
+                raise ValueError(
+                    "Minimum critic reviews must be a non-negative integer"
+                )
+
         # Pagination
         offset = (page-1) * page_size
 
         safe_title = title.replace("\\", "\\\\").replace('"', '\\"')
 
+        conditions = []
+        
+        if min_critic_rating is not None:
+            conditions.append(f"aggregated_rating >= {min_critic_rating}")
+        if min_critic_reviews is not None:
+            conditions.append(f"aggregated_rating_count >= {min_critic_reviews}")
+
+        where_clause = "where " + " & ".join(conditions) + ";" if conditions else ""
+
         query = f"""
         fields id, name, summary, cover.image_id, first_release_date, genres.name,
             aggregated_rating, aggregated_rating_count;
+        {where_clause}
         search "{safe_title}";
         limit {page_size};
         offset {offset};
@@ -112,7 +140,7 @@ class IGDBClient:
 
 
 
-    def discover_games(self, page: int = 1, page_size: int = 20, sort_mode: GameSort = GameSort.TOP_RATED) -> list[MediaItem]:
+    def discover_games(self, page: int = 1, page_size: int = 20, sort_mode: GameSort = GameSort.TOP_RATED, min_critic_rating: float | None = None, min_critic_reviews: int | None = None) -> list[MediaItem]:
 
         if type(page) is not int or page < 1:
             raise ValueError("Page must be a positive integer")
@@ -123,12 +151,45 @@ class IGDBClient:
         if type(sort_mode) is not GameSort:
             raise ValueError("Sorting mode should be selected given modes")
 
+
+        if min_critic_rating is not None:
+            if type(min_critic_rating) not in (int, float):
+                raise ValueError("Minimum critic rating must be numeric")
+
+            if not math.isfinite(min_critic_rating):
+                raise ValueError("Minimum critic rating must be finite")
+
+            if not 0 <= min_critic_rating <= 100:
+                raise ValueError("Minimum critic rating must be between 0 and 100")
+
+        if min_critic_reviews is not None:
+            if type(min_critic_reviews) is not int or min_critic_reviews < 0:
+                raise ValueError(
+                    "Minimum critic reviews must be a non-negative integer"
+                )
+            
+        conditions = []
+
+        if sort_mode == GameSort.TOP_RATED:
+            conditions.append("aggregated_rating != null")
+
+            if min_critic_reviews is None:
+                conditions.append("aggregated_rating_count >= 3")
+
+        if min_critic_rating is not None:
+            conditions.append(f"aggregated_rating >= {min_critic_rating}")
+        if min_critic_reviews is not None:
+            conditions.append(f"aggregated_rating_count >= {min_critic_reviews}")
+
+        
         sort_query_add = self.SORT_OPTIONS[sort_mode]
         offset = (page-1) * page_size
 
+    
+
         where_clause = (
-            "where aggregated_rating != null & aggregated_rating_count >= 5;"
-            if sort_mode == GameSort.TOP_RATED
+            "where " + " & ".join(conditions) + ";"
+            if conditions
             else ""
         )
 

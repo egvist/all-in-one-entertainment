@@ -8,22 +8,27 @@ class GameLoadWorker(QObject):
     finished = Signal()
     error = Signal(str)
 
-    def __init__(self, client: IGDBClient, query: str | None = None, sort_mode: GameSort = GameSort.TOP_RATED, page: int = 1, page_size: int = 20):
+    def __init__(self, client: IGDBClient, query: str | None = None, sort_mode: GameSort = GameSort.TOP_RATED, page: int = 1, page_size: int = 20, min_critic_rating: float | None = None, min_critic_reviews: int | None = None):
         super().__init__()
         self.query = query
         self.client = client
         self.sort_mode = sort_mode
         self.page = page
         self.page_size = page_size
+        self.min_critic_rating = min_critic_rating
+        self.min_critic_reviews = min_critic_reviews
 
     @Slot()
     def run(self):
         try:
             if self.query is None:
-                games = self.client.discover_games(page = self.page, page_size = self.page_size, sort_mode=self.sort_mode)
+                games = self.client.discover_games(page = self.page, page_size = self.page_size, sort_mode=self.sort_mode, 
+                                                   min_critic_rating=self.min_critic_rating, min_critic_reviews=self.min_critic_reviews
+                                                   )
 
             else:
-                games = self.client.search_games(self.query, self.page, self.page_size)
+                games = self.client.search_games(self.query, self.page, self.page_size, min_critic_rating=self.min_critic_rating, 
+                                                 min_critic_reviews=self.min_critic_reviews)
 
             self.result_ready.emit(games)
         except Exception as exc:
