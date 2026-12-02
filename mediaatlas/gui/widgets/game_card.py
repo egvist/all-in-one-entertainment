@@ -36,9 +36,13 @@ class GameCard(QFrame):
             }
 
         """)
-
         label = QLabel(self.game.title)
         label.setWordWrap(True)
+
+
+
+        
+        
         genre = QLabel()
         genres_text = (
             ", ".join(self.game.genres)
@@ -61,6 +65,20 @@ class GameCard(QFrame):
 
         card_layout.addWidget(self.cover_label)
         card_layout.addWidget(label)
+
+        if self.game.critic_rating is not None:
+            rating_label = QLabel(f"{self.game.critic_rating:.1f} / 100")
+            
+        else:
+            rating_label = QLabel("Not Rated")
+            
+
+        card_layout.addWidget(rating_label)
+
+        if self.game.critic_rating_count is not None:
+            review_count_label = QLabel(f"({self.game.critic_rating_count} reviews)")
+            card_layout.addWidget(review_count_label)
+        
         card_layout.addWidget(genre)
         card_layout.addWidget(release_date)
 

@@ -12,6 +12,8 @@ class MediaItem:
     cover_url:str | None = None
     release_date: date | None = None
     genres: tuple[str, ...] = ()
+    critic_rating: float | None = None
+    critic_rating_count: int | None = None
 
     def __post_init__(self):
         if not self.title.strip():

@@ -29,6 +29,9 @@ def map_igdb_game(game: dict) -> MediaItem:
         else None
     )
 
+    critic_rating = game.get("aggregated_rating")
+    critic_rating_count = game.get("aggregated_rating_count")
+
     return MediaItem(
         source="igdb",
         external_id=str(game["id"]),
@@ -37,6 +40,8 @@ def map_igdb_game(game: dict) -> MediaItem:
         description=game.get("summary"),
         cover_url= cover,
         release_date=first_release_date,
-        genres=genres
+        genres=genres,
+        critic_rating=critic_rating,
+        critic_rating_count=critic_rating_count
         
     )
