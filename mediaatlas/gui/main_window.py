@@ -22,6 +22,7 @@ from mediaatlas.api.igdb_client import IGDBClient
 from mediaatlas.domain.models import MediaItem
 from mediaatlas.gui.widgets.game_card import GameCard
 from mediaatlas.gui.pages.game_detail_page import GameDetailPage
+from mediaatlas.api.platforms import PLATFORM_IDS
 
 class MainWindow(QMainWindow):
 
@@ -31,7 +32,7 @@ class MainWindow(QMainWindow):
         self.current_page = 1
         self.page_size = 20
         self.active_query: str | None = None
-
+        self.applied_platform_id: int | None = None
 
         self.applied_min_critic_rating: float | None = None
         self.applied_min_critic_reviews: int | None = None
@@ -161,12 +162,20 @@ class MainWindow(QMainWindow):
         self.min_reviews_combo.addItem("10 reviews", 10)
 
 
+        self.platform_combo = QComboBox()
+        self.platform_combo.addItem("All Platforms", None)
+        for platform, idx in PLATFORM_IDS.items():
+            self.platform_combo.addItem(platform, idx)
+
         filtering_field = QHBoxLayout()
+        filtering_field.addWidget(QLabel("Platform:"))
+        filtering_field.addWidget(self.platform_combo)
         filtering_field.addWidget(QLabel("Minimum rating:"))
         filtering_field.addWidget(self.min_rating_spin)
         filtering_field.addWidget(QLabel("Minimum reviews:"))
         filtering_field.addWidget(self.min_reviews_combo)
         self.min_rating_spin.returnPressed.connect(self.handle_search)
+
 
 
         #Page buttons
@@ -263,6 +272,8 @@ class MainWindow(QMainWindow):
 
         self.applied_min_critic_reviews = (self.min_reviews_combo.currentData())
 
+        self.applied_platform_id = (self.platform_combo.currentData())
+
         sort_mode = GameSort(self.sort_combo.currentData())
 
         self.start_loading(query=self.active_query, sort_mode=sort_mode, page=self.current_page)
@@ -321,6 +332,7 @@ class MainWindow(QMainWindow):
         self.sort_combo.setEnabled(True)
         self.min_rating_spin.setEnabled(True)
         self.min_reviews_combo.setEnabled(True)
+        self.platform_combo.setEnabled(True)
 
         self._search_worker = None
         self._search_thread = None
@@ -361,7 +373,7 @@ class MainWindow(QMainWindow):
         self.next_button.setEnabled(False)
         self.min_rating_spin.setEnabled(False)
         self.min_reviews_combo.setEnabled(False)
-
+        self.platform_combo.setEnabled(False)
 
         self._search_thread = QThread()
 
@@ -372,7 +384,8 @@ class MainWindow(QMainWindow):
             page=page,
             page_size=self.page_size,
             min_critic_rating=self.applied_min_critic_rating,
-            min_critic_reviews=self.applied_min_critic_reviews
+            min_critic_reviews=self.applied_min_critic_reviews,
+            platform_id=self.applied_platform_id
         )
 
         self._search_worker.moveToThread(self._search_thread)

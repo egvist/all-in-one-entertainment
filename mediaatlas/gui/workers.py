@@ -8,7 +8,10 @@ class GameLoadWorker(QObject):
     finished = Signal()
     error = Signal(str)
 
-    def __init__(self, client: IGDBClient, query: str | None = None, sort_mode: GameSort = GameSort.TOP_RATED, page: int = 1, page_size: int = 20, min_critic_rating: float | None = None, min_critic_reviews: int | None = None):
+    def __init__(self, client: IGDBClient, query: str | None = None, 
+                 sort_mode: GameSort = GameSort.TOP_RATED, page: int = 1, 
+                 page_size: int = 20, min_critic_rating: float | None = None, 
+                 min_critic_reviews: int | None = None, platform_id: int | None = None):
         super().__init__()
         self.query = query
         self.client = client
@@ -17,18 +20,21 @@ class GameLoadWorker(QObject):
         self.page_size = page_size
         self.min_critic_rating = min_critic_rating
         self.min_critic_reviews = min_critic_reviews
-
+        self.platform_id = platform_id
     @Slot()
     def run(self):
         try:
             if self.query is None:
                 games = self.client.discover_games(page = self.page, page_size = self.page_size, sort_mode=self.sort_mode, 
-                                                   min_critic_rating=self.min_critic_rating, min_critic_reviews=self.min_critic_reviews
+                                                   min_critic_rating=self.min_critic_rating, min_critic_reviews=self.min_critic_reviews, 
+                                                   platform_id=self.platform_id
                                                    )
+                                                   
 
             else:
                 games = self.client.search_games(self.query, self.page, self.page_size, min_critic_rating=self.min_critic_rating, 
-                                                 min_critic_reviews=self.min_critic_reviews)
+                                                 min_critic_reviews=self.min_critic_reviews, platform_id=self.platform_id
+                                                 )
 
             self.result_ready.emit(games)
         except Exception as exc:
