@@ -11,7 +11,8 @@ class GameLoadWorker(QObject):
     def __init__(self, client: IGDBClient, query: str | None = None, 
                  sort_mode: GameSort = GameSort.TOP_RATED, page: int = 1, 
                  page_size: int = 20, min_critic_rating: float | None = None, 
-                 min_critic_reviews: int | None = None, platform_id: int | None = None):
+                 min_critic_reviews: int | None = None, platform_id: int | None = None
+                 , release_year: int | None = None):
         super().__init__()
         self.query = query
         self.client = client
@@ -21,19 +22,20 @@ class GameLoadWorker(QObject):
         self.min_critic_rating = min_critic_rating
         self.min_critic_reviews = min_critic_reviews
         self.platform_id = platform_id
+        self.release_year = release_year
     @Slot()
     def run(self):
         try:
             if self.query is None:
                 games = self.client.discover_games(page = self.page, page_size = self.page_size, sort_mode=self.sort_mode, 
                                                    min_critic_rating=self.min_critic_rating, min_critic_reviews=self.min_critic_reviews, 
-                                                   platform_id=self.platform_id
+                                                   platform_id=self.platform_id, release_year=self.release_year
                                                    )
                                                    
 
             else:
                 games = self.client.search_games(self.query, self.page, self.page_size, min_critic_rating=self.min_critic_rating, 
-                                                 min_critic_reviews=self.min_critic_reviews, platform_id=self.platform_id
+                                                 min_critic_reviews=self.min_critic_reviews, platform_id=self.platform_id, release_year=self.release_year
                                                  )
 
             self.result_ready.emit(games)
