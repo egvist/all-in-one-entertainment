@@ -33,6 +33,7 @@ class MainWindow(QMainWindow):
         self.page_size = 20
         self.active_query: str | None = None
         self.applied_platform_id: int | None = None
+        self.applied_release_year: int | None = None
 
         self.applied_min_critic_rating: float | None = None
         self.applied_min_critic_reviews: int | None = None
@@ -167,14 +168,32 @@ class MainWindow(QMainWindow):
         for platform, idx in PLATFORM_IDS.items():
             self.platform_combo.addItem(platform, idx)
 
+        self.release_year_spin = QSpinBox()
+        self.release_year_spin.setRange(1969, 2100)
+        self.release_year_spin.setSpecialValueText("Any year")
+        self.release_year_spin.setValue(1969)
+        self.release_year_spin.setKeyboardTracking(False)
+
         filtering_field = QHBoxLayout()
         filtering_field.addWidget(QLabel("Platform:"))
         filtering_field.addWidget(self.platform_combo)
+
+        filtering_field.addWidget(QLabel("Release Year:"))
+        filtering_field.addWidget(self.release_year_spin)
+
         filtering_field.addWidget(QLabel("Minimum rating:"))
         filtering_field.addWidget(self.min_rating_spin)
+
         filtering_field.addWidget(QLabel("Minimum reviews:"))
         filtering_field.addWidget(self.min_reviews_combo)
-        self.min_rating_spin.returnPressed.connect(self.handle_search)
+
+        self.min_rating_spin.lineEdit().returnPressed.connect(
+            self.handle_search
+        )
+
+        self.release_year_spin.lineEdit().returnPressed.connect(
+            self.handle_search
+        )
 
 
 
@@ -260,6 +279,7 @@ class MainWindow(QMainWindow):
             return
 
         self.min_rating_spin.interpretText()
+        self.release_year_spin.interpretText()
 
         query = self.search_input.text().strip()
 
@@ -267,6 +287,7 @@ class MainWindow(QMainWindow):
         self.current_page = 1
 
         rating = self.min_rating_spin.value()
+        self.applied_release_year = self.release_year_spin.value() if self.release_year_spin.value() != 1969 else None
 
         self.applied_min_critic_rating = (None if rating == -1 else rating)
 
@@ -333,6 +354,7 @@ class MainWindow(QMainWindow):
         self.min_rating_spin.setEnabled(True)
         self.min_reviews_combo.setEnabled(True)
         self.platform_combo.setEnabled(True)
+        self.release_year_spin.setEnabled(True)
 
         self._search_worker = None
         self._search_thread = None
@@ -374,6 +396,7 @@ class MainWindow(QMainWindow):
         self.min_rating_spin.setEnabled(False)
         self.min_reviews_combo.setEnabled(False)
         self.platform_combo.setEnabled(False)
+        self.release_year_spin.setEnabled(False)
 
         self._search_thread = QThread()
 
@@ -385,7 +408,8 @@ class MainWindow(QMainWindow):
             page_size=self.page_size,
             min_critic_rating=self.applied_min_critic_rating,
             min_critic_reviews=self.applied_min_critic_reviews,
-            platform_id=self.applied_platform_id
+            platform_id=self.applied_platform_id,
+            release_year=self.applied_release_year
         )
 
         self._search_worker.moveToThread(self._search_thread)

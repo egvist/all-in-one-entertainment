@@ -6,6 +6,7 @@ import time
 from mediaatlas.api.igdb_mapper import map_igdb_game
 from mediaatlas.domain.models import MediaItem
 from mediaatlas.domain.enums import GameSort
+from mediaatlas.api.date_filters import year_to_unix_range
 
 class IGDBClient:
     AUTH_BASE_URL = "https://id.twitch.tv"
@@ -57,7 +58,9 @@ class IGDBClient:
 
         return auth_data["access_token"]
 
-    def search_games(self, title:str, page: int = 1, page_size: int = 5, min_critic_rating: float | None = None, min_critic_reviews: int | None = None, platform_id: int | None = None) -> list[MediaItem]:
+    def search_games(self, title:str, page: int = 1, page_size: int = 5,
+                    min_critic_rating: float | None = None, min_critic_reviews: int | None = None, 
+                    platform_id: int | None = None, release_year: int | None = None) -> list[MediaItem]:
         if not title.strip():
             raise ValueError("Search title cannot be empty")
 
@@ -101,6 +104,14 @@ class IGDBClient:
 
         if platform_id is not None:
             conditions.append(f"platforms = ({platform_id})")
+
+        if release_year is not None:
+
+            start_unix, end_unix = year_to_unix_range(release_year)
+
+            conditions.append(f"first_release_date >= {start_unix}")
+
+            conditions.append(f"first_release_date < {end_unix}")
 
         where_clause = "where " + " & ".join(conditions) + ";" if conditions else ""
 
@@ -147,7 +158,9 @@ class IGDBClient:
 
 
 
-    def discover_games(self, page: int = 1, page_size: int = 20, sort_mode: GameSort = GameSort.TOP_RATED, min_critic_rating: float | None = None, min_critic_reviews: int | None = None, platform_id: int | None = None) -> list[MediaItem]:
+    def discover_games(self, page: int = 1, page_size: int = 20, sort_mode: GameSort = GameSort.TOP_RATED, 
+                       min_critic_rating: float | None = None, min_critic_reviews: int | None = None, 
+                       platform_id: int | None = None, release_year: int | None = None) -> list[MediaItem]:
 
         if type(page) is not int or page < 1:
             raise ValueError("Page must be a positive integer")
@@ -161,6 +174,7 @@ class IGDBClient:
         if platform_id is not None:
             if type(platform_id) is not int or platform_id <= 0:
                 raise ValueError("Platform ID must be a positive integer")
+
 
 
         if min_critic_rating is not None:
@@ -195,7 +209,14 @@ class IGDBClient:
         if platform_id is not None:
             conditions.append(f"platforms = ({platform_id})")
 
-        
+        if release_year is not None:
+
+            start_unix, end_unix = year_to_unix_range(release_year)
+
+            conditions.append(f"first_release_date >= {start_unix}")
+
+            conditions.append(f"first_release_date < {end_unix}")
+
         sort_query_add = self.SORT_OPTIONS[sort_mode]
         offset = (page-1) * page_size
 

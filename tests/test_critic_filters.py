@@ -127,7 +127,8 @@ def test_worker_forwards_filters():
         20,
         min_critic_rating=80,
         min_critic_reviews=3,
-        platform_id=None
+        platform_id=None,
+        release_year=None
     )
 
 def test_rating_change_waits_for_search(window):

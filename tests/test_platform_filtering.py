@@ -122,9 +122,9 @@ def test_worker_forwards_platform_to_discover():
         sort_mode=GameSort.TOP_RATED,
         min_critic_rating=None,
         min_critic_reviews=None,
-        platform_id=167
+        platform_id=167,
+        release_year=None
     )
-
 
 def test_worker_forwards_platform_to_search():
     client = Mock()
@@ -144,9 +144,9 @@ def test_worker_forwards_platform_to_search():
         20,
         min_critic_rating=None,
         min_critic_reviews=None,
-        platform_id=6
+        platform_id=6,
+        release_year=None
     )
-
 
 def test_platform_selection_waits_for_search(window):
     index = window.platform_combo.findData(167)
