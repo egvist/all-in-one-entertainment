@@ -106,7 +106,6 @@ def test_invalid_review_count(client, reviews):
     with pytest.raises(ValueError):
         client.discover_games(min_critic_reviews=reviews)
 
-
 def test_worker_forwards_filters():
     client = Mock()
     client.search_games.return_value = []
@@ -127,10 +126,9 @@ def test_worker_forwards_filters():
         2,
         20,
         min_critic_rating=80,
-        min_critic_reviews=3
+        min_critic_reviews=3,
+        platform_id=None
     )
-
-
 
 def test_rating_change_waits_for_search(window):
     window.active_query = "Mario"
